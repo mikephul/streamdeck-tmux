@@ -15,6 +15,7 @@ export type FilledOpts = {
 	command: string;
 	branch?: string | null;
 	active: boolean;
+	color: string;
 	timeMs?: number;
 };
 
@@ -31,7 +32,7 @@ export function renderFilled(opts: FilledOpts): string {
 		: renderCenteredDetail(detail, detailFont);
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
   <rect width="144" height="144" fill="${BG}"/>
-  ${opts.active ? `<rect x="0" y="0" width="144" height="4" fill="${GREEN}"/>` : ""}
+  <rect x="0" y="0" width="144" height="12" fill="${opts.color}"/>
   <text x="72" y="64" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="${nameFont}" fill="${WHITE}">${escapeXml(name)}</text>
   ${detailSvg}
   <circle cx="126" cy="126" r="8" fill="${dot}"/>
@@ -39,11 +40,12 @@ export function renderFilled(opts: FilledOpts): string {
 	return svgDataUrl(svg);
 }
 
-export function renderEmpty(slot: number): string {
+export function renderEmpty(slot: number, color: string): string {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
   <rect width="144" height="144" fill="${BG}"/>
-  <text x="72" y="92" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="300" font-size="72" fill="${GRAY}">+</text>
-  <text x="132" y="132" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="${DIM}">${escapeXml(String(slot))}</text>
+  <rect x="0" y="0" width="144" height="12" fill="${color}"/>
+  <text x="72" y="92" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="64" fill="${GRAY}">${escapeXml(String(slot))}</text>
+  <text x="72" y="124" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="400" font-size="18" fill="${DIM}">+</text>
 </svg>`;
 	return svgDataUrl(svg);
 }
@@ -51,7 +53,11 @@ export function renderEmpty(slot: number): string {
 export function renderKilled(): string {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
   <rect width="144" height="144" fill="${BG}"/>
-  <text x="72" y="100" text-anchor="middle" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="80">👾</text>
+  <g transform="translate(44 44) scale(0.78)" fill="none" stroke="${WHITE}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 8 H72 V72 H44"/>
+    <path d="M8 40 H56"/>
+    <path d="M40 24 L56 40 L40 56"/>
+  </g>
 </svg>`;
 	return svgDataUrl(svg);
 }

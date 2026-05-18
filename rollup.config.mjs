@@ -26,6 +26,7 @@ const config = {
 			},
 		},
 		typescript({
+			sourceMap: isWatching,
 			mapRoot: isWatching ? "./" : undefined,
 		}),
 		nodeResolve({ browser: false, exportConditions: ["node"], preferBuiltins: true }),

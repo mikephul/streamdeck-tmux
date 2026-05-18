@@ -1,5 +1,6 @@
 import streamDeck from "@elgato/streamdeck";
 import { execFile } from "node:child_process";
+import { SLOT_COLORS } from "../colors.js";
 import type { Window } from "../types.js";
 
 type RenderFn = (windows: Window[]) => void | Promise<void>;
@@ -18,6 +19,7 @@ class Tmux {
 	private pending = false;
 	private session = "main";
 	private pollMs = 2000;
+	private tmuxMissing = false;
 
 	setSession(name: string): void {
 		const next = name?.trim() || "main";
@@ -58,6 +60,10 @@ class Tmux {
 
 	getSession(): string {
 		return this.session;
+	}
+
+	isMissing(): boolean {
+		return this.tmuxMissing;
 	}
 
 	async ensureSession(): Promise<{ created: boolean }> {
@@ -143,6 +149,15 @@ class Tmux {
 		}
 		await this.run(["set-option", "-g", "default-shell", shell]);
 		await this.run(["set-option", "-g", "default-command", this.loginShellCommand()]);
+		await this.applyStatusColors();
+	}
+
+	private async applyStatusColors(): Promise<void> {
+		const base = buildStatusFormat(false);
+		const current = buildStatusFormat(true);
+		await this.run(["set-option", "-g", "window-status-format", base]);
+		await this.run(["set-option", "-g", "window-status-current-format", current]);
+		await this.run(["set-option", "-g", "window-status-separator", ""]);
 	}
 
 	private getShell(): string {
@@ -253,6 +268,7 @@ class Tmux {
 							? 127
 							: 1;
 					if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+						this.tmuxMissing = true;
 						streamDeck.logger.warn(`tmux not found on PATH (args=${args.join(" ")})`);
 					} else if (stderr && !stderr.includes("no server running") && !stderr.includes("can't find session")) {
 						streamDeck.logger.debug(`tmux ${args.join(" ")} stderr: ${stderr.trim()}`);
@@ -287,6 +303,18 @@ export function parseWindows(stdout: string): Window[] {
 
 function shellQuote(value: string): string {
 	return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+function buildStatusFormat(current: boolean): string {
+	const N = 16;
+	const marker = current ? "*" : " ";
+	let body = `#[default]${marker}#I:#W${marker}`;
+	for (let i = N - 1; i >= 0; i--) {
+		const color = SLOT_COLORS[i % SLOT_COLORS.length];
+		const inner = `#[bg=${color} fg=#000000${current ? " bold" : ""}]${marker}#I:#W${marker}`;
+		body = `#{?#{==:#I,${i}},${inner},${body}}`;
+	}
+	return body;
 }
 
 export const tmux = new Tmux();

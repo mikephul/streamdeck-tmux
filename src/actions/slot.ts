@@ -11,11 +11,14 @@ import streamDeck, {
 import { tmux } from "../services/tmux.js";
 import { resolveGitBranch } from "../services/git.js";
 import { activate, openAttached } from "../services/ghostty.js";
-import { renderEmpty, renderFilled, renderKilled } from "../render/slot-svg.js";
+import { renderEmpty, renderFilled, renderKilled, renderMessage } from "../render/slot-svg.js";
+import { slotColor } from "../colors.js";
 import type { GlobalSettings, SlotSettings, Window } from "../types.js";
 
+const HOLD_PREVIEW_MS = 200;
 const LONG_PRESS_MS = 500;
-const KILL_FLASH_MS = 200;
+const KILL_FLASH_MS = 100;
+const ERROR_FLASH_MS = 1000;
 const MARQUEE_FRAME_MS = 250;
 
 @action({ UUID: "com.mikephul.tmux.slot" })
@@ -25,6 +28,9 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 	private lastImage = new Map<string, string>();
 	private slotByAction = new Map<string, number>();
 	private suppressUntil = new Map<string, number>();
+	private holdTimer = new Map<string, NodeJS.Timeout>();
+	private holdPreview = new Set<string>();
+	private keyBusy = new Set<string>();
 	private animationTimer: NodeJS.Timeout | null = null;
 	private animationInFlight = false;
 
@@ -35,12 +41,18 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 	}
 
 	override onWillDisappear(ev: WillDisappearEvent<SlotSettings>): void {
-		tmux.unsubscribe(ev.action.id);
-		this.actionById.delete(ev.action.id);
-		this.keyDownAt.delete(ev.action.id);
-		this.lastImage.delete(ev.action.id);
-		this.slotByAction.delete(ev.action.id);
-		this.suppressUntil.delete(ev.action.id);
+		const id = ev.action.id;
+		tmux.unsubscribe(id);
+		this.actionById.delete(id);
+		this.keyDownAt.delete(id);
+		this.lastImage.delete(id);
+		this.slotByAction.delete(id);
+		this.suppressUntil.delete(id);
+		const t = this.holdTimer.get(id);
+		if (t) clearTimeout(t);
+		this.holdTimer.delete(id);
+		this.holdPreview.delete(id);
+		this.keyBusy.delete(id);
 		this.stopAnimationIfIdle();
 	}
 
@@ -53,16 +65,47 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 	}
 
 	override onKeyDown(ev: KeyDownEvent<SlotSettings>): void {
-		this.keyDownAt.set(ev.action.id, Date.now());
+		const id = ev.action.id;
+		this.keyDownAt.set(id, Date.now());
+		const slot = this.slotByAction.get(id);
+		if (slot == null) return;
+		const prev = this.holdTimer.get(id);
+		if (prev) clearTimeout(prev);
+		const timer = setTimeout(() => {
+			this.holdTimer.delete(id);
+			const win = tmux.snapshot().find((w) => w.index === slot);
+			if (!win) return;
+			const url = renderKilled();
+			this.holdPreview.add(id);
+			this.lastImage.set(id, url);
+			void ev.action.setImage(url);
+		}, HOLD_PREVIEW_MS);
+		this.holdTimer.set(id, timer);
 	}
 
 	override async onKeyUp(ev: KeyUpEvent<SlotSettings>): Promise<void> {
-		const start = this.keyDownAt.get(ev.action.id);
-		this.keyDownAt.delete(ev.action.id);
+		const id = ev.action.id;
+		const pendingTimer = this.holdTimer.get(id);
+		if (pendingTimer) {
+			clearTimeout(pendingTimer);
+			this.holdTimer.delete(id);
+		}
+		const previewWasShown = this.holdPreview.delete(id);
+
+		if (this.keyBusy.has(id)) return;
+		this.keyBusy.add(id);
+
+		const start = this.keyDownAt.get(id);
+		this.keyDownAt.delete(id);
 		const longPress = !!start && Date.now() - start >= LONG_PRESS_MS;
-		const slot = this.slotByAction.get(ev.action.id) ?? 1;
+		const slot = this.slotByAction.get(id) ?? 1;
 
 		try {
+			if (!longPress && previewWasShown) {
+				this.lastImage.delete(id);
+				await this.render(ev.action, slot, tmux.snapshot());
+			}
+
 			const { created } = await tmux.ensureSession();
 			const windows = await tmux.refresh();
 			const win = windows.find((w) => w.index === slot) ?? null;
@@ -71,12 +114,12 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 				if (win) {
 					await tmux.killWindow(win.index);
 					const url = renderKilled();
-					this.lastImage.set(ev.action.id, url);
-					this.suppressUntil.set(ev.action.id, Date.now() + KILL_FLASH_MS);
+					this.lastImage.set(id, url);
+					this.suppressUntil.set(id, Date.now() + KILL_FLASH_MS);
 					await ev.action.setImage(url);
 					setTimeout(() => {
-						this.suppressUntil.delete(ev.action.id);
-						this.lastImage.delete(ev.action.id);
+						this.suppressUntil.delete(id);
+						this.lastImage.delete(id);
 						void tmux.refresh();
 					}, KILL_FLASH_MS);
 				}
@@ -99,12 +142,27 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 				if (targetIndex != null) await tmux.switchClient(targetIndex);
 				await activate();
 			} else {
-				await openAttached(tmux.getSession());
+				const ok = await openAttached(tmux.getSession());
+				if (!ok) this.flashMessage(ev.action, "Ghostty\nnot found");
 			}
 		} catch (err) {
 			streamDeck.logger.warn(`keyUp action failed: ${err}`);
 			if (ev.action.isKey()) await ev.action.showAlert();
+		} finally {
+			this.keyBusy.delete(id);
 		}
+	}
+
+	private flashMessage(act: KeyAction<SlotSettings>, text: string): void {
+		const id = act.id;
+		const url = renderMessage(text);
+		this.lastImage.set(id, url);
+		this.suppressUntil.set(id, Date.now() + ERROR_FLASH_MS);
+		void act.setImage(url);
+		setTimeout(() => {
+			this.suppressUntil.delete(id);
+			this.lastImage.delete(id);
+		}, ERROR_FLASH_MS);
 	}
 
 	private attach(act: KeyAction<SlotSettings>, slotInput: number | undefined): void {
@@ -119,11 +177,20 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 	private async render(act: KeyAction<SlotSettings>, slot: number, windows: Window[]): Promise<void> {
 		const suppress = this.suppressUntil.get(act.id);
 		if (suppress && Date.now() < suppress) return;
+		if (this.holdPreview.has(act.id)) return;
+		if (tmux.isMissing()) {
+			const url = renderMessage("tmux\nnot found");
+			if (this.lastImage.get(act.id) === url) return;
+			this.lastImage.set(act.id, url);
+			await act.setImage(url);
+			return;
+		}
 		const w = windows.find((win) => win.index === slot);
 		const branch = w ? await resolveGitBranch(w.path) : null;
+		const color = slotColor(slot);
 		const url = w
-			? renderFilled({ name: w.name, command: w.command, branch, active: w.active, timeMs: Date.now() })
-			: renderEmpty(slot);
+			? renderFilled({ name: w.name, command: w.command, branch, active: w.active, color, timeMs: Date.now() })
+			: renderEmpty(slot, color);
 		if (this.lastImage.get(act.id) === url) return;
 		this.lastImage.set(act.id, url);
 		await act.setImage(url);

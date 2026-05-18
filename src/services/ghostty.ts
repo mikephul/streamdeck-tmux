@@ -5,7 +5,7 @@ export async function activate(): Promise<void> {
 	await runOk("osascript", ["-e", 'tell application "Ghostty" to activate']);
 }
 
-export async function openAttached(session: string): Promise<void> {
+export async function openAttached(session: string): Promise<boolean> {
 	const tmuxBin = process.env.HOME ? `${process.env.HOME}/.nix-profile/bin/tmux` : "tmux";
 	const ok = await trySpawnDetached("open", [
 		"-na",
@@ -18,6 +18,7 @@ export async function openAttached(session: string): Promise<void> {
 		session,
 	]);
 	if (!ok) streamDeck.logger.error("failed to launch Ghostty via open -na");
+	return ok;
 }
 
 function trySpawnDetached(bin: string, args: string[]): Promise<boolean> {
