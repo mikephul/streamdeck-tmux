@@ -1,0 +1,182 @@
+import streamDeck, {
+	action,
+	DidReceiveSettingsEvent,
+	KeyAction,
+	KeyDownEvent,
+	KeyUpEvent,
+	SingletonAction,
+	WillAppearEvent,
+	WillDisappearEvent,
+} from "@elgato/streamdeck";
+import { tmux } from "../services/tmux.js";
+import { resolveGitBranch } from "../services/git.js";
+import { activate, openAttached } from "../services/ghostty.js";
+import { renderEmpty, renderFilled, renderKilled } from "../render/slot-svg.js";
+import type { GlobalSettings, SlotSettings, Window } from "../types.js";
+
+const LONG_PRESS_MS = 500;
+const KILL_FLASH_MS = 200;
+const MARQUEE_FRAME_MS = 250;
+
+@action({ UUID: "com.mikephul.tmux.slot" })
+export class SlotAction extends SingletonAction<SlotSettings> {
+	private actionById = new Map<string, KeyAction<SlotSettings>>();
+	private keyDownAt = new Map<string, number>();
+	private lastImage = new Map<string, string>();
+	private slotByAction = new Map<string, number>();
+	private suppressUntil = new Map<string, number>();
+	private animationTimer: NodeJS.Timeout | null = null;
+	private animationInFlight = false;
+
+	override async onWillAppear(ev: WillAppearEvent<SlotSettings>): Promise<void> {
+		if (!ev.action.isKey()) return;
+		await this.applyGlobals();
+		this.attach(ev.action, ev.payload.settings?.slot);
+	}
+
+	override onWillDisappear(ev: WillDisappearEvent<SlotSettings>): void {
+		tmux.unsubscribe(ev.action.id);
+		this.actionById.delete(ev.action.id);
+		this.keyDownAt.delete(ev.action.id);
+		this.lastImage.delete(ev.action.id);
+		this.slotByAction.delete(ev.action.id);
+		this.suppressUntil.delete(ev.action.id);
+		this.stopAnimationIfIdle();
+	}
+
+	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<SlotSettings>): Promise<void> {
+		if (!ev.action.isKey()) return;
+		await this.applyGlobals();
+		tmux.unsubscribe(ev.action.id);
+		this.lastImage.delete(ev.action.id);
+		this.attach(ev.action, ev.payload.settings?.slot);
+	}
+
+	override onKeyDown(ev: KeyDownEvent<SlotSettings>): void {
+		this.keyDownAt.set(ev.action.id, Date.now());
+	}
+
+	override async onKeyUp(ev: KeyUpEvent<SlotSettings>): Promise<void> {
+		const start = this.keyDownAt.get(ev.action.id);
+		this.keyDownAt.delete(ev.action.id);
+		const longPress = !!start && Date.now() - start >= LONG_PRESS_MS;
+		const slot = this.slotByAction.get(ev.action.id) ?? 1;
+
+		try {
+			const { created } = await tmux.ensureSession();
+			const windows = await tmux.refresh();
+			const win = windows.find((w) => w.index === slot) ?? null;
+
+			if (longPress) {
+				if (win) {
+					await tmux.killWindow(win.index);
+					const url = renderKilled();
+					this.lastImage.set(ev.action.id, url);
+					this.suppressUntil.set(ev.action.id, Date.now() + KILL_FLASH_MS);
+					await ev.action.setImage(url);
+					setTimeout(() => {
+						this.suppressUntil.delete(ev.action.id);
+						this.lastImage.delete(ev.action.id);
+						void tmux.refresh();
+					}, KILL_FLASH_MS);
+				}
+				return;
+			}
+
+			let targetIndex: number | null = null;
+			if (win) {
+				targetIndex = win.index;
+				await tmux.selectWindow(win.index);
+			} else if (created && slot !== 0) {
+				await tmux.moveWindow(0, slot);
+				targetIndex = slot;
+			} else {
+				targetIndex = await tmux.newWindowAt(slot);
+			}
+
+			const hasClient = await tmux.hasAnyClient();
+			if (hasClient) {
+				if (targetIndex != null) await tmux.switchClient(targetIndex);
+				await activate();
+			} else {
+				await openAttached(tmux.getSession());
+			}
+		} catch (err) {
+			streamDeck.logger.warn(`keyUp action failed: ${err}`);
+			if (ev.action.isKey()) await ev.action.showAlert();
+		}
+	}
+
+	private attach(act: KeyAction<SlotSettings>, slotInput: number | undefined): void {
+		const slot = sanitizeSlot(slotInput);
+		this.actionById.set(act.id, act);
+		this.slotByAction.set(act.id, slot);
+		void act.setTitle("");
+		tmux.subscribe(act.id, (windows) => this.render(act, slot, windows));
+		this.ensureAnimationRunning();
+	}
+
+	private async render(act: KeyAction<SlotSettings>, slot: number, windows: Window[]): Promise<void> {
+		const suppress = this.suppressUntil.get(act.id);
+		if (suppress && Date.now() < suppress) return;
+		const w = windows.find((win) => win.index === slot);
+		const branch = w ? await resolveGitBranch(w.path) : null;
+		const url = w
+			? renderFilled({ name: w.name, command: w.command, branch, active: w.active, timeMs: Date.now() })
+			: renderEmpty(slot);
+		if (this.lastImage.get(act.id) === url) return;
+		this.lastImage.set(act.id, url);
+		await act.setImage(url);
+	}
+
+	private ensureAnimationRunning(): void {
+		if (this.animationTimer) return;
+		this.animationTimer = setInterval(() => void this.renderAnimationFrame(), MARQUEE_FRAME_MS);
+	}
+
+	private stopAnimationIfIdle(): void {
+		if (this.slotByAction.size > 0 || !this.animationTimer) return;
+		clearInterval(this.animationTimer);
+		this.animationTimer = null;
+	}
+
+	private async renderAnimationFrame(): Promise<void> {
+		if (this.animationInFlight) return;
+		const windows = tmux.snapshot();
+		if (windows.length === 0) return;
+
+		this.animationInFlight = true;
+		try {
+			for (const [id, act] of this.actionById) {
+				const slot = this.slotByAction.get(id);
+				if (slot == null) continue;
+				await this.render(act, slot, windows);
+			}
+		} catch (err) {
+			streamDeck.logger.warn(`animation render error: ${err}`);
+		} finally {
+			this.animationInFlight = false;
+		}
+	}
+
+	private async applyGlobals(): Promise<void> {
+		try {
+			const g = await streamDeck.settings.getGlobalSettings<GlobalSettings>();
+			let session = (g.session ?? "").trim();
+			if (!session) {
+				const attached = await tmux.getAttachedSession();
+				session = attached ?? "main";
+			}
+			tmux.setSession(session);
+			tmux.setPollMs(g.pollMs ?? 2000);
+		} catch (err) {
+			streamDeck.logger.warn(`global settings load failed: ${err}`);
+		}
+	}
+}
+
+function sanitizeSlot(v: unknown): number {
+	const n = typeof v === "number" ? v : Number(v);
+	if (!Number.isFinite(n) || n < 0) return 0;
+	return Math.floor(n);
+}

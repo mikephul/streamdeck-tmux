@@ -1,0 +1,41 @@
+{
+	"Name": "Tmux",
+	"Version": "0.1.0.0",
+	"Author": "mikephul",
+	"Description": "Navigate tmux windows from Stream Deck. Tap to switch (or create), long-press to kill.",
+	"Category": "Tmux",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"Icon": "imgs/plugin/marketplace",
+	"URL": "https://github.com/mikephul/streamdeck-tmux-plugin",
+	"CodePath": "bin/plugin.js",
+	"SDKVersion": 2,
+	"Software": {
+		"MinimumVersion": "6.5"
+	},
+	"OS": [
+		{ "Platform": "mac", "MinimumVersion": "12" }
+	],
+	"Nodejs": {
+		"Version": "20",
+		"Debug": "enabled"
+	},
+	"UUID": "com.mikephul.tmux",
+	"Actions": [
+		{
+			"Name": "Tmux Window Slot",
+			"UUID": "com.mikephul.tmux.slot",
+			"Icon": "imgs/actions/slot/icon",
+			"Tooltip": "Maps to the Nth tmux window. Tap to switch (or create if empty). Long-press to kill.",
+			"PropertyInspectorPath": "ui/slot.html",
+			"Controllers": ["Keypad"],
+			"States": [
+				{
+					"Image": "imgs/actions/slot/icon",
+					"TitleAlignment": "middle",
+					"FontSize": "9",
+					"ShowTitle": false
+				}
+			]
+		}
+	]
+}
