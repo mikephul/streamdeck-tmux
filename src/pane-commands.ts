@@ -14,8 +14,8 @@ const DANGER_COLOR = "#ef4444";
 const RESIZE_COLOR = "#f59e0b";
 
 export const PANE_COMMANDS: Record<PaneCommandId, PaneCommandDef> = {
-	"split-v": { id: "split-v", label: "Split V", color: SPLIT_COLOR, args: ["split-window", "-h"] },
-	"split-h": { id: "split-h", label: "Split H", color: SPLIT_COLOR, args: ["split-window", "-v"] },
+	"split-v": { id: "split-v", label: "Split V", color: SPLIT_COLOR, args: ["split-window", "-h", "-c", "#{pane_current_path}"] },
+	"split-h": { id: "split-h", label: "Split H", color: SPLIT_COLOR, args: ["split-window", "-v", "-c", "#{pane_current_path}"] },
 	"pane-left": { id: "pane-left", label: "Pane ←", color: NAV_COLOR, args: ["select-pane", "-L"] },
 	"pane-right": { id: "pane-right", label: "Pane →", color: NAV_COLOR, args: ["select-pane", "-R"] },
 	"pane-up": { id: "pane-up", label: "Pane ↑", color: NAV_COLOR, args: ["select-pane", "-U"] },
