@@ -25,8 +25,7 @@ New single-purpose action lives alongside existing `slot` / `pane` / `session` a
 | `src/actions/editor.ts` | `EditorAction` — Stream Deck action handler. Mirrors `pane.ts` structure, simpler (no commands, no hold). |
 | `src/render/editor-svg.ts` | SVG renderer: Zed glyph + cwd basename label. |
 | `src/services/editor.ts` | `spawnZed(path)` — `execFile` with augmented PATH, detached + unref. |
-| `com.mikephul.tmux.sdPlugin/imgs/actions/editor/icon.svg` | Action list icon. |
-| `com.mikephul.tmux.sdPlugin/imgs/actions/editor/key.svg` | Default key image. |
+| `com.mikephul.tmux.sdPlugin/imgs/actions/editor/icon.svg` | Action list + default key image (same file, mirrors slot/pane/session convention). |
 
 ### Files modified
 
@@ -97,14 +96,23 @@ No shell invocation — avoids quoting hazards. `execFile` direct call only.
 
 ```json
 {
-  "Name": "Editor",
+  "Name": "Tmux Open in Zed",
   "UUID": "com.mikephul.tmux.editor",
   "Icon": "imgs/actions/editor/icon",
-  "Tooltip": "Open active pane cwd in Zed",
+  "Tooltip": "Open the active pane's working directory in Zed.",
   "Controllers": ["Keypad"],
-  "States": [{ "Image": "imgs/actions/editor/key" }]
+  "States": [
+    {
+      "Image": "imgs/actions/editor/icon",
+      "TitleAlignment": "middle",
+      "FontSize": "9",
+      "ShowTitle": false
+    }
+  ]
 }
 ```
+
+No `PropertyInspectorPath` — action has zero per-button settings.
 
 ## Testing
 
