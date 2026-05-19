@@ -45,14 +45,6 @@ tool=""
 
 if [ -n "$input" ]; then
   tool="$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null || true)"
-  if [ "$event" = "error" ]; then
-    is_error="$(printf '%s' "$input" | jq -r '.tool_response.is_error // empty' 2>/dev/null || true)"
-    if [ "$is_error" = "false" ]; then
-      # PostToolUse with no error: leave state as-is (likely "working"). Avoids
-      # idle flicker between consecutive tool calls.
-      exit 0
-    fi
-  fi
 fi
 
 statusLine=""

@@ -27,7 +27,7 @@ cat <<'JSON'
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "~/.claude/streamdeck/hook.sh working" }] }],
     "PreToolUse":       [{ "hooks": [{ "type": "command", "command": "~/.claude/streamdeck/hook.sh working" }] }],
     "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "~/.claude/streamdeck/hook.sh waiting" }] }],
-    "PostToolUse":      [{ "hooks": [{ "type": "command", "command": "~/.claude/streamdeck/hook.sh error" }] }],
+    "PostToolUse":      [{ "hooks": [{ "type": "command", "command": "~/.claude/streamdeck/hook.sh working" }] }],
     "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "~/.claude/streamdeck/hook.sh error" }] }],
     "Notification":     [{ "hooks": [{ "type": "command", "command": "~/.claude/streamdeck/hook.sh waiting" }] }],
     "Stop":             [{ "hooks": [{ "type": "command", "command": "~/.claude/streamdeck/hook.sh idle" }] }],
