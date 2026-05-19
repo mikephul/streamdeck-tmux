@@ -3,3 +3,4 @@ com.mikephul.tmux.sdPlugin/bin
 com.mikephul.tmux.sdPlugin/logs
 *.log
 .DS_Store
+.superpowers/
