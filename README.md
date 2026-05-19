@@ -34,6 +34,7 @@ streamdeck restart com.mikephul.tmux
 | `com.mikephul.tmux.slot` | `slot` (0-indexed window). Global: `session`, `pollMs`. |
 | `com.mikephul.tmux.pane` | `command` from `src/pane-commands.ts`. |
 | `com.mikephul.tmux.session` | `command` + target session name. |
+| `com.mikephul.tmux.editor` | none. Opens active pane cwd in Zed. |
 
 Global `session` is blank by default — the plugin picks the currently attached session, else `main`. `pollMs` defaults to 2000 (min 500).
 
