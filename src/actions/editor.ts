@@ -18,7 +18,6 @@ const ERROR_FLASH_MS = 1000;
 
 @action({ UUID: "com.mikephul.tmux.editor" })
 export class EditorAction extends SingletonAction<EditorSettings> {
-	private actionById = new Map<string, KeyAction<EditorSettings>>();
 	private pressed = new Set<string>();
 	private busy = new Set<string>();
 	private lastImage = new Map<string, string>();
@@ -33,7 +32,6 @@ export class EditorAction extends SingletonAction<EditorSettings> {
 	override onWillDisappear(ev: WillDisappearEvent<EditorSettings>): void {
 		const id = ev.action.id;
 		tmux.unsubscribe(id);
-		this.actionById.delete(id);
 		this.pressed.delete(id);
 		this.busy.delete(id);
 		this.lastImage.delete(id);
@@ -43,6 +41,8 @@ export class EditorAction extends SingletonAction<EditorSettings> {
 	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<EditorSettings>): Promise<void> {
 		if (!ev.action.isKey()) return;
 		await this.applyGlobals();
+		tmux.unsubscribe(ev.action.id);
+		this.lastImage.delete(ev.action.id);
 		this.attach(ev.action);
 	}
 
@@ -113,7 +113,6 @@ export class EditorAction extends SingletonAction<EditorSettings> {
 	}
 
 	private attach(act: KeyAction<EditorSettings>): void {
-		this.actionById.set(act.id, act);
 		this.lastImage.delete(act.id);
 		void act.setTitle("");
 		tmux.subscribe(act.id, (windows) => this.render(act, windows));
@@ -151,8 +150,7 @@ export class EditorAction extends SingletonAction<EditorSettings> {
 }
 
 function pickActivePath(windows: Window[]): string | null {
-	if (windows.length === 0) return null;
 	const active = windows.find((w) => w.active);
-	const path = (active ?? windows[0]).path;
+	const path = active?.path;
 	return path ? path : null;
 }
