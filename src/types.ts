@@ -77,6 +77,8 @@ export type SessionSettings = {
 	newName?: string;
 };
 
+export type EditorSettings = Record<string, never>;
+
 export type SessionState = {
 	sessions: string[];
 	clientsBySession: Map<string, number>;
