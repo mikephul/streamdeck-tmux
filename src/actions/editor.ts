@@ -70,19 +70,27 @@ export class EditorAction extends SingletonAction<EditorSettings> {
 			this.flash(act, "tmux not\nfound");
 			return;
 		}
+		if (!(await this.preflightZed())) {
+			this.flash(act, "zed not\nfound");
+			return;
+		}
 		const session = tmux.getSession();
-		const cwd = await this.fetchActivePath(session);
-		if (!cwd) {
+		const result = await this.fetchActivePath(session);
+		if (!result.ok) {
 			this.flash(act, "no session");
 			return;
 		}
-		const result = spawnZed(cwd);
-		if (!result.ok && result.reason === "not-found") {
-			this.flash(act, "zed not\nfound");
-		}
+		const cwd = result.path ?? process.env.HOME ?? "/";
+		spawnZed(cwd);
 	}
 
-	private fetchActivePath(session: string): Promise<string | null> {
+	private preflightZed(): Promise<boolean> {
+		return new Promise((resolve) => {
+			execFile("which", ["zed"], { timeout: 2000 }, (err) => resolve(!err));
+		});
+	}
+
+	private fetchActivePath(session: string): Promise<{ ok: true; path: string | null } | { ok: false }> {
 		return new Promise((resolve) => {
 			execFile(
 				"tmux",
@@ -90,11 +98,11 @@ export class EditorAction extends SingletonAction<EditorSettings> {
 				{ timeout: 5000 },
 				(err, stdout) => {
 					if (err) {
-						resolve(null);
+						resolve({ ok: false });
 						return;
 					}
 					const out = String(stdout ?? "").trim();
-					resolve(out || null);
+					resolve({ ok: true, path: out || null });
 				},
 			);
 		});
