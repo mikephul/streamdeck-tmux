@@ -68,6 +68,21 @@
 					"ShowTitle": false
 				}
 			]
+		},
+		{
+			"Name": "Tmux Open in Zed",
+			"UUID": "com.mikephul.tmux.editor",
+			"Icon": "imgs/actions/editor/icon",
+			"Tooltip": "Open the active pane's working directory in Zed.",
+			"Controllers": ["Keypad"],
+			"States": [
+				{
+					"Image": "imgs/actions/editor/icon",
+					"TitleAlignment": "middle",
+					"FontSize": "9",
+					"ShowTitle": false
+				}
+			]
 		}
 	]
 }
