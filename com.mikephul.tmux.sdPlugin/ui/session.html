@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>Tmux Session</title>
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+	</head>
+	<body>
+		<sdpi-item label="Command">
+			<sdpi-select setting="command" default="switch">
+				<option value="switch">Switch to session</option>
+				<option value="attach">Attach (open Ghostty)</option>
+				<option value="new">New session (detached)</option>
+				<option value="kill">Kill session</option>
+				<option value="kill-server">Kill server (long-press)</option>
+				<option value="detach">Detach client</option>
+				<option value="rename">Rename session</option>
+			</sdpi-select>
+		</sdpi-item>
+
+		<sdpi-item label="Target session">
+			<sdpi-textfield
+				setting="target"
+				placeholder="(uses global)"
+			></sdpi-textfield>
+		</sdpi-item>
+
+		<sdpi-item label="New name (rename only)">
+			<sdpi-textfield setting="newName" placeholder=""></sdpi-textfield>
+		</sdpi-item>
+
+		<sdpi-item label="Session (global)">
+			<sdpi-textfield
+				global
+				setting="session"
+				placeholder="main"
+			></sdpi-textfield>
+		</sdpi-item>
+	</body>
+</html>

@@ -1,3 +1,4 @@
+import * as path from "node:path";
 import streamDeck, {
 	action,
 	DidReceiveSettingsEvent,
@@ -9,7 +10,6 @@ import streamDeck, {
 	WillDisappearEvent,
 } from "@elgato/streamdeck";
 import { tmux } from "../services/tmux.js";
-import { resolveGitBranch } from "../services/git.js";
 import { activate, openAttached } from "../services/ghostty.js";
 import { renderEmpty, renderFilled, renderKilled, renderMessage } from "../render/slot-svg.js";
 import { slotColor } from "../colors.js";
@@ -186,10 +186,10 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 			return;
 		}
 		const w = windows.find((win) => win.index === slot);
-		const branch = w ? await resolveGitBranch(w.path) : null;
 		const color = slotColor(slot);
+		const cwd = w ? cwdBasename(w.path, w.name) : "";
 		const url = w
-			? renderFilled({ name: w.name, command: w.command, branch, active: w.active, color, timeMs: Date.now() })
+			? renderFilled({ cwd, branch: w.branch ?? null, active: w.active, color, timeMs: Date.now(), agent: w.agent })
 			: renderEmpty(slot, color);
 		if (this.lastImage.get(act.id) === url) return;
 		this.lastImage.set(act.id, url);
@@ -209,7 +209,7 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 
 	private async renderAnimationFrame(): Promise<void> {
 		if (this.animationInFlight) return;
-		const windows = tmux.snapshot();
+		const windows = await tmux.refreshAgents();
 		if (windows.length === 0) return;
 
 		this.animationInFlight = true;
@@ -246,4 +246,11 @@ function sanitizeSlot(v: unknown): number {
 	const n = typeof v === "number" ? v : Number(v);
 	if (!Number.isFinite(n) || n < 0) return 0;
 	return Math.floor(n);
+}
+
+function cwdBasename(p: string, fallback: string): string {
+	if (!p) return fallback || "";
+	const base = path.basename(p);
+	if (!base || base === "/" || base === ".") return fallback || base;
+	return base;
 }

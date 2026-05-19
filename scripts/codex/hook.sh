@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Codex hook script. Usage: hook.sh <event>
+# event ∈ working | waiting | blocked | idle | error | release
+set -euo pipefail
+
+event="${1:-idle}"
+
+STATE_DIR="${STREAMDECK_TMUX_STATE_DIR:-${HOME}/.streamdeck-tmux/agents/state}"
+mkdir -p "$STATE_DIR"
+
+# Drain hook stdin so Codex does not block if it sends an event payload.
+input=""
+if [ ! -t 0 ]; then
+  input="$(cat || true)"
+fi
+
+if [ -z "${TMUX:-}" ]; then
+  exit 0
+fi
+
+if [ -n "${TMUX_PANE:-}" ]; then
+  key="$(tmux display-message -p -t "$TMUX_PANE" '#{session_name}|#{window_index}|#{pane_id}' 2>/dev/null || true)"
+else
+  key="$(tmux display-message -p '#{session_name}|#{window_index}|#{pane_id}' 2>/dev/null || true)"
+fi
+[ -z "$key" ] && exit 0
+
+session="${key%%|*}"
+rest="${key#*|}"
+window="${rest%%|*}"
+pane="${rest#*|}"
+safe_session="$(printf '%s' "$session" | tr -c 'A-Za-z0-9_.-' '_')"
+safe_pane="$(printf '%s' "$pane" | tr -c 'A-Za-z0-9_.-' '_')"
+file="$STATE_DIR/${safe_session}_${window}_${safe_pane}.json"
+
+if [ "$event" = "release" ]; then
+  rm -f "$file"
+  exit 0
+fi
+
+state="$event"
+[ "$state" = "blocked" ] && state="waiting"
+
+case "$state" in
+  working|waiting|idle|error) ;;
+  *) exit 0 ;;
+esac
+
+tool=""
+if [ -n "$input" ]; then
+  tool="$(printf '%s' "$input" | jq -r '.tool_name // .tool // empty' 2>/dev/null || true)"
+fi
+
+now_ms=$(($(date +%s) * 1000))
+tmp="${file}.tmp.$$"
+jq -n \
+  --arg agent "codex" \
+  --arg state "$state" \
+  --arg statusLine "" \
+  --arg tool "$tool" \
+  --arg session "$session" \
+  --arg window "$window" \
+  --arg paneId "$pane" \
+  --argjson updatedAt "$now_ms" \
+  '{agent: $agent, state: $state, statusLine: $statusLine, tool: $tool, session: $session, window: $window, paneId: $paneId, updatedAt: $updatedAt}' \
+  > "$tmp"
+mv -f "$tmp" "$file"

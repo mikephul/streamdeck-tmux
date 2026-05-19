@@ -36,6 +36,38 @@
 					"ShowTitle": false
 				}
 			]
+		},
+		{
+			"Name": "Tmux Pane Command",
+			"UUID": "com.mikephul.tmux.pane",
+			"Icon": "imgs/actions/pane/icon",
+			"Tooltip": "Run a tmux pane command (split, navigate, zoom, kill, swap, resize) on the active session.",
+			"PropertyInspectorPath": "ui/pane.html",
+			"Controllers": ["Keypad"],
+			"States": [
+				{
+					"Image": "imgs/actions/pane/icon",
+					"TitleAlignment": "middle",
+					"FontSize": "9",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Tmux Session Command",
+			"UUID": "com.mikephul.tmux.session",
+			"Icon": "imgs/actions/session/icon",
+			"Tooltip": "Switch / create / kill / rename / detach / kill-server on a tmux session. Long-press required for kill-server.",
+			"PropertyInspectorPath": "ui/session.html",
+			"Controllers": ["Keypad"],
+			"States": [
+				{
+					"Image": "imgs/actions/session/icon",
+					"TitleAlignment": "middle",
+					"FontSize": "9",
+					"ShowTitle": false
+				}
+			]
 		}
 	]
 }

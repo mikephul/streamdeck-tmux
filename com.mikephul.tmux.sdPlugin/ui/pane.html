@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>Tmux Pane</title>
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+	</head>
+	<body>
+		<sdpi-item label="Command">
+			<sdpi-select setting="command" default="split-v">
+				<option value="split-v">Split vertically (Ctrl+B %)</option>
+				<option value="split-h">Split horizontally (Ctrl+B ")</option>
+				<option value="pane-left">Pane left (Ctrl+B ←)</option>
+				<option value="pane-right">Pane right (Ctrl+B →)</option>
+				<option value="pane-up">Pane up (Ctrl+B ↑)</option>
+				<option value="pane-down">Pane down (Ctrl+B ↓)</option>
+				<option value="zoom">Toggle zoom (Ctrl+B z)</option>
+				<option value="kill">Kill pane (Ctrl+B x)</option>
+				<option value="swap-left">Swap pane left (Ctrl+B {)</option>
+				<option value="swap-right">Swap pane right (Ctrl+B })</option>
+				<option value="resize-left">Resize left (Ctrl+B Ctrl+←)</option>
+				<option value="resize-right">Resize right (Ctrl+B Ctrl+→)</option>
+				<option value="resize-up">Resize up (Ctrl+B Ctrl+↑)</option>
+				<option value="resize-down">Resize down (Ctrl+B Ctrl+↓)</option>
+			</sdpi-select>
+		</sdpi-item>
+
+		<sdpi-item label="Session (global)">
+			<sdpi-textfield
+				global
+				setting="session"
+				placeholder="main"
+			></sdpi-textfield>
+		</sdpi-item>
+	</body>
+</html>

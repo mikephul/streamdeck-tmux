@@ -1,19 +1,28 @@
 import streamDeck from "@elgato/streamdeck";
 import { execFile } from "node:child_process";
 import { SLOT_COLORS } from "../colors.js";
-import type { Window } from "../types.js";
+import { loadAgentStatus } from "./agents.js";
+import { resolveGitBranch } from "./git.js";
+import type { Pane, PaneLayout, SessionState, Window } from "../types.js";
 
 type RenderFn = (windows: Window[]) => void | Promise<void>;
+type PaneRenderFn = (layout: PaneLayout | null) => void | Promise<void>;
+type SessionRenderFn = (state: SessionState | null) => void | Promise<void>;
 
 const SEP = "|";
-const FORMAT = `#{window_index}${SEP}#{window_name}${SEP}#{window_active}${SEP}#{pane_current_command}${SEP}#{pane_current_path}`;
+const FORMAT = `#{window_index}${SEP}#{window_name}${SEP}#{window_active}${SEP}#{pane_current_command}${SEP}#{pane_current_path}${SEP}#{pane_id}${SEP}#{pane_pid}`;
+const PANE_FORMAT = `#{pane_index}${SEP}#{pane_active}${SEP}#{pane_left}${SEP}#{pane_top}${SEP}#{pane_right}${SEP}#{pane_bottom}${SEP}#{window_width}${SEP}#{window_height}`;
 const TMUX_ENV_KEYS = ["HOME", "USER", "LOGNAME", "SHELL", "PATH"] as const;
 const ZSH_PRIVILEGED_BOOTSTRAP =
 	"if [[ $options[privileged] == on ]]; then unsetopt privileged; [[ -r ~/.zshenv ]] && source ~/.zshenv; [[ -o login && -r ~/.zprofile ]] && source ~/.zprofile; [[ -o interactive && -r ~/.zshrc ]] && source ~/.zshrc; fi; clear";
 
 class Tmux {
 	private subscribers = new Map<string, RenderFn>();
+	private paneSubscribers = new Map<string, PaneRenderFn>();
+	private sessionSubscribers = new Map<string, SessionRenderFn>();
 	private cache: Window[] = [];
+	private paneCache: PaneLayout | null = null;
+	private sessionCache: SessionState | null = null;
 	private timer: NodeJS.Timeout | null = null;
 	private inFlight = false;
 	private pending = false;
@@ -51,7 +60,47 @@ class Tmux {
 
 	unsubscribe(actionId: string): void {
 		this.subscribers.delete(actionId);
-		if (this.subscribers.size === 0) this.stop();
+		if (this.totalSubscribers() === 0) this.stop();
+	}
+
+	subscribePanes(actionId: string, render: PaneRenderFn): void {
+		this.paneSubscribers.set(actionId, render);
+		void Promise.resolve(render(this.paneCache)).catch((err) =>
+			streamDeck.logger.warn(`pane render error: ${err}`),
+		);
+		this.ensureRunning();
+		void this.tick();
+	}
+
+	unsubscribePanes(actionId: string): void {
+		this.paneSubscribers.delete(actionId);
+		if (this.totalSubscribers() === 0) this.stop();
+	}
+
+	snapshotPanes(): PaneLayout | null {
+		return this.paneCache;
+	}
+
+	subscribeSessions(actionId: string, render: SessionRenderFn): void {
+		this.sessionSubscribers.set(actionId, render);
+		void Promise.resolve(render(this.sessionCache)).catch((err) =>
+			streamDeck.logger.warn(`session render error: ${err}`),
+		);
+		this.ensureRunning();
+		void this.tick();
+	}
+
+	unsubscribeSessions(actionId: string): void {
+		this.sessionSubscribers.delete(actionId);
+		if (this.totalSubscribers() === 0) this.stop();
+	}
+
+	snapshotSessions(): SessionState | null {
+		return this.sessionCache;
+	}
+
+	private totalSubscribers(): number {
+		return this.subscribers.size + this.paneSubscribers.size + this.sessionSubscribers.size;
 	}
 
 	snapshot(): Window[] {
@@ -193,6 +242,12 @@ class Tmux {
 		void this.tick();
 	}
 
+	async dispatch(args: string[]): Promise<{ code: number; stderr: string }> {
+		const r = await this.run(args);
+		void this.tick();
+		return { code: r.code, stderr: r.stderr };
+	}
+
 	async hasAttachedClient(): Promise<boolean> {
 		const r = await this.run(["list-clients", "-t", this.session]);
 		return r.code === 0 && r.stdout.trim().length > 0;
@@ -217,12 +272,38 @@ class Tmux {
 
 	async refresh(): Promise<Window[]> {
 		const r = await this.run(["list-windows", "-t", this.session, "-F", FORMAT]);
-		this.cache = r.code === 0 ? parseWindows(r.stdout) : [];
+		const base = r.code === 0 ? parseWindows(r.stdout) : [];
+		this.cache = await this.enrich(base);
 		return this.cache;
 	}
 
+	async refreshAgents(): Promise<Window[]> {
+		if (this.cache.length === 0) return this.cache;
+		this.cache = await this.enrich(this.cache);
+		return this.cache;
+	}
+
+	private async enrich(windows: Window[]): Promise<Window[]> {
+		return Promise.all(
+			windows.map(async (w) => {
+				const [agent, branch] = await Promise.all([
+					loadAgentStatus({
+						session: this.session,
+						windowIndex: w.index,
+						active: w.active,
+						command: w.command,
+						paneId: w.paneId,
+						panePid: w.panePid,
+					}),
+					w.path ? resolveGitBranch(w.path) : Promise.resolve(null),
+				]);
+				return { ...w, agent: agent ?? undefined, branch };
+			}),
+		);
+	}
+
 	private ensureRunning(): void {
-		if (this.timer || this.subscribers.size === 0) return;
+		if (this.timer || this.totalSubscribers() === 0) return;
 		this.timer = setInterval(() => void this.tick(), this.pollMs);
 	}
 
@@ -241,12 +322,33 @@ class Tmux {
 		this.inFlight = true;
 		try {
 			const r = await this.run(["list-windows", "-t", this.session, "-F", FORMAT]);
-			this.cache = r.code === 0 ? parseWindows(r.stdout) : [];
+			const base = r.code === 0 ? parseWindows(r.stdout) : [];
+			this.cache = await this.enrich(base);
 			for (const render of this.subscribers.values()) {
 				try {
 					await render(this.cache);
 				} catch (err) {
 					streamDeck.logger.warn(`render error: ${err}`);
+				}
+			}
+			if (this.paneSubscribers.size > 0) {
+				this.paneCache = await this.fetchPaneLayout();
+				for (const render of this.paneSubscribers.values()) {
+					try {
+						await render(this.paneCache);
+					} catch (err) {
+						streamDeck.logger.warn(`pane render error: ${err}`);
+					}
+				}
+			}
+			if (this.sessionSubscribers.size > 0) {
+				this.sessionCache = await this.fetchSessionState();
+				for (const render of this.sessionSubscribers.values()) {
+					try {
+						await render(this.sessionCache);
+					} catch (err) {
+						streamDeck.logger.warn(`session render error: ${err}`);
+					}
 				}
 			}
 		} finally {
@@ -256,6 +358,31 @@ class Tmux {
 			this.pending = false;
 			void this.tick();
 		}
+	}
+
+	private async fetchPaneLayout(): Promise<PaneLayout | null> {
+		const r = await this.run(["list-panes", "-t", this.session, "-F", PANE_FORMAT]);
+		if (r.code !== 0) return null;
+		return parsePanes(r.stdout);
+	}
+
+	private async fetchSessionState(): Promise<SessionState | null> {
+		const sr = await this.run(["list-sessions", "-F", "#{session_name}"]);
+		if (sr.code !== 0) return null;
+		const sessions = sr.stdout
+			.split("\n")
+			.map((s) => s.trim())
+			.filter((s) => s.length > 0);
+		const cr = await this.run(["list-clients", "-F", "#{client_session}"]);
+		const clientsBySession = new Map<string, number>();
+		if (cr.code === 0) {
+			for (const line of cr.stdout.split("\n")) {
+				const name = line.trim();
+				if (!name) continue;
+				clientsBySession.set(name, (clientsBySession.get(name) ?? 0) + 1);
+			}
+		}
+		return { sessions, clientsBySession };
 	}
 
 	private run(args: string[]): Promise<{ stdout: string; stderr: string; code: number }> {
@@ -282,13 +409,45 @@ class Tmux {
 	}
 }
 
+export function parsePanes(stdout: string): PaneLayout | null {
+	const panes: Pane[] = [];
+	let windowWidth = 0;
+	let windowHeight = 0;
+	for (const line of stdout.split("\n")) {
+		if (!line) continue;
+		const parts = line.split(SEP);
+		if (parts.length < 8) continue;
+		const index = Number(parts[0]);
+		const left = Number(parts[2]);
+		const top = Number(parts[3]);
+		const right = Number(parts[4]);
+		const bottom = Number(parts[5]);
+		const ww = Number(parts[6]);
+		const wh = Number(parts[7]);
+		if (![index, left, top, right, bottom, ww, wh].every(Number.isFinite)) continue;
+		panes.push({
+			index,
+			active: parts[1] === "1",
+			left,
+			top,
+			right,
+			bottom,
+		});
+		windowWidth = Math.max(windowWidth, ww);
+		windowHeight = Math.max(windowHeight, wh);
+	}
+	if (panes.length === 0) return null;
+	return { panes, windowWidth, windowHeight };
+}
+
 export function parseWindows(stdout: string): Window[] {
 	const out: Window[] = [];
 	for (const line of stdout.split("\n")) {
 		if (!line) continue;
 		const parts = line.split(SEP);
-		if (parts.length < 4) continue;
+		if (parts.length < 7) continue;
 		const index = Number(parts[0]);
+		const panePid = Number(parts[6]);
 		if (!Number.isFinite(index)) continue;
 		out.push({
 			index,
@@ -296,6 +455,8 @@ export function parseWindows(stdout: string): Window[] {
 			active: parts[2] === "1",
 			command: parts[3] ?? "",
 			path: parts[4] ?? "",
+			paneId: parts[5] ?? "",
+			panePid: Number.isFinite(panePid) ? panePid : null,
 		});
 	}
 	return out;

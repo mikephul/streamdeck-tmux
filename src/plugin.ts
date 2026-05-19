@@ -2,6 +2,8 @@ import streamDeck from "@elgato/streamdeck";
 import { execFileSync } from "node:child_process";
 import { userInfo } from "node:os";
 import { SlotAction } from "./actions/slot.js";
+import { PaneAction } from "./actions/pane.js";
+import { SessionAction } from "./actions/session.js";
 
 const info = userInfo();
 process.env.USER = info.username;
@@ -32,4 +34,6 @@ try {
 }
 
 streamDeck.actions.registerAction(new SlotAction());
+streamDeck.actions.registerAction(new PaneAction());
+streamDeck.actions.registerAction(new SessionAction());
 streamDeck.connect();
