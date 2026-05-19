@@ -1,21 +1,9 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { svgDataUrl } from "./slot-svg.js";
 
 const BG = "#0b1220";
 const PRESSED_BG = "#1e293b";
 const WHITE = "#f8fafc";
 const DIM = "#94a3b8";
-const ZED_COLOR = "#FFD23F";
-
-const LOGO_DATA_URI: string | null = (() => {
-	try {
-		const p = fileURLToPath(new URL("../imgs/actions/editor/icon.png", import.meta.url));
-		return `data:image/png;base64,${readFileSync(p).toString("base64")}`;
-	} catch {
-		return null;
-	}
-})();
 
 export type EditorRenderOpts = {
 	cwd: string | null;
@@ -26,9 +14,7 @@ export function renderEditorButton(opts: EditorRenderOpts): string {
 	const bg = opts.pressed ? PRESSED_BG : BG;
 	const label = opts.cwd ? truncate(basename(opts.cwd), 14) : "no session";
 	const cwdColor = opts.cwd ? WHITE : DIM;
-	const glyph = LOGO_DATA_URI
-		? `<image href="${LOGO_DATA_URI}" x="24" y="8" width="96" height="96" preserveAspectRatio="xMidYMid meet"/>`
-		: `<text x="72" y="74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="56" fill="${ZED_COLOR}">Z</text>`;
+	const glyph = `<text x="72" y="76" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="44" fill="${WHITE}">Zed</text>`;
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
   <rect width="144" height="144" fill="${bg}"/>
   ${glyph}
