@@ -1,4 +1,4 @@
-export type AgentName = "claude" | "codex";
+export type AgentName = "claude" | "codex" | "cursor" | "pi";
 
 export type AgentState = "working" | "waiting" | "idle" | "done" | "error";
 

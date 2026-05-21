@@ -46,7 +46,7 @@ export const SESSION_COMMANDS: Record<SessionCommandId, SessionCommandDef> = {
 		requiresExisting: false,
 		requiresAbsent: true,
 		longPress: false,
-		buildArgs: (t) => ["new-session", "-d", "-s", t],
+		buildArgs: (t) => ["new-session", "-d", "-s", t, "-c", process.env.HOME || "/"],
 	},
 	kill: {
 		id: "kill",

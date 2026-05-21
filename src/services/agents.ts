@@ -71,6 +71,9 @@ function agentFromCommandText(command: string): AgentName | null {
 	if (/(^|[\s/])claude-code($|[\s/])/.test(lower)) return "claude";
 	if (/(^|[\s/])claude($|[\s/])/.test(lower)) return "claude";
 	if (/(^|[\s/])codex($|[\s/])/.test(lower)) return "codex";
+	if (/(^|[\s/])cursor-agent($|[\s/])/.test(lower)) return "cursor";
+	if (/(^|[\s/])agent($|[\s/])/.test(lower)) return "cursor";
+	if (/(^|[\s/])pi($|[\s/])/.test(lower)) return "pi";
 
 	const first = text.split(/\s+/, 1)[0] ?? "";
 	const name = path.basename(first).toLowerCase();
@@ -80,6 +83,11 @@ function agentFromCommandText(command: string): AgentName | null {
 			return "claude";
 		case "codex":
 			return "codex";
+		case "agent":
+		case "cursor-agent":
+			return "cursor";
+		case "pi":
+			return "pi";
 		default:
 			return null;
 	}
@@ -259,7 +267,7 @@ function attentionKey(session: string, windowIndex: number): string {
 }
 
 function isAgentName(v: unknown): v is AgentName {
-	return v === "claude" || v === "codex";
+	return v === "claude" || v === "codex" || v === "cursor" || v === "pi";
 }
 
 function isAgentState(v: string): v is AgentState {

@@ -1,6 +1,6 @@
 # Stream Deck tmux plugin
 
-Drive tmux from a Stream Deck. Slot-indexed window buttons, pane commands, session commands, and live agent badges for `claude` / `codex`.
+Drive tmux from a Stream Deck. Slot-indexed window buttons, pane commands, session commands, and live agent badges for `claude` / `codex` / `cursor` / `pi`.
 
 macOS only. Stream Deck 6.5+. Node 20.
 
@@ -9,7 +9,7 @@ macOS only. Stream Deck 6.5+. Node 20.
 - **Window slots** — each key maps to a tmux window index. Tap to switch (or create if empty). Long-press (≥500 ms) to kill. Shows cwd basename, git branch, active marker, and agent state.
 - **Pane commands** — split, navigate, zoom, swap, resize, kill. Targets the active session. Kill needs a 500 ms hold.
 - **Session commands** — switch, attach, new, kill, rename, detach, kill-server. `kill-server` requires long-press.
-- **Agent badges** — when `claude` or `codex` runs in a pane, the slot button shows a colored badge for working / waiting / idle / done / error. Fed by hook scripts in `scripts/`.
+- **Agent badges** — when `claude`, `codex`, Cursor CLI (`agent`), or `pi` runs in a pane, the slot button shows a colored badge for working / waiting / idle / done / error. Fed by hook scripts / extensions in `scripts/`.
 - **Ghostty integration** — if no tmux client is attached, the slot opens (or focuses) a Ghostty window attached to the session.
 
 ## Build
@@ -40,14 +40,18 @@ Global `session` is blank by default — the plugin picks the currently attached
 
 ## Agent integration
 
-Bridges Claude Code and Codex state into slot buttons.
+Bridges Claude Code, Codex, Cursor CLI, and pi-coding-agent state into slot buttons.
 
 ```sh
 bash scripts/claude/install.sh
 bash scripts/codex/install.sh
+bash scripts/cursor/install.sh
+bash scripts/pi/install.sh
 ```
 
-State files: `~/.streamdeck-tmux/agents/state/<session>_<window>_<pane_id>.json`. Full schema and caveats in [`scripts/claude/README.md`](scripts/claude/README.md).
+Claude / Codex / Cursor use shell hooks. `pi` uses a TypeScript extension installed to `~/.pi/agent/extensions/streamdeck-tmux.ts`; restart `pi` (or `/reload`) after install.
+
+State files: `~/.streamdeck-tmux/agents/state/<session>_<window>_<pane_id>.json`. Full schema and caveats in [`scripts/claude/README.md`](scripts/claude/README.md), [`scripts/cursor/README.md`](scripts/cursor/README.md), and [`scripts/pi/README.md`](scripts/pi/README.md).
 
 ## Layout
 
@@ -64,7 +68,8 @@ src/
   session-commands.ts    session command catalog
 com.mikephul.tmux.sdPlugin/
   manifest.json, ui/*.html, imgs/, bin/ (built)
-scripts/{claude,codex}/  hook installers + status scripts
+scripts/{claude,codex,cursor}/  hook installers + status scripts
+scripts/pi/                     pi extension installer (TS extension)
 ```
 
 ## Requirements

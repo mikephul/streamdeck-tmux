@@ -1,7 +1,7 @@
-# Claude/Codex → Stream Deck integration
+# Claude/Codex/Cursor → Stream Deck integration
 
-Scripts that bridge Claude Code and Codex state into the Stream Deck tmux
-plugin. When you run `claude` or `codex` inside one of the plugin's tmux
+Scripts that bridge Claude Code, Codex, and Cursor CLI state into the Stream Deck tmux
+plugin. When you run `claude`, `codex`, or `agent` inside one of the plugin's tmux
 windows, the matching Stream Deck button shows an agent badge whose color
 reflects state (working / waiting / idle / done / error).
 
@@ -17,6 +17,7 @@ reflects state (working / waiting / idle / done / error).
 ```sh
 bash scripts/claude/install.sh
 bash scripts/codex/install.sh
+bash scripts/cursor/install.sh
 ```
 
 The Claude installer copies scripts to `~/.claude/streamdeck/` and prints the
@@ -39,7 +40,7 @@ Schema:
 
 ```json
 {
-  "agent": "claude" | "codex",
+  "agent": "claude" | "codex" | "cursor",
   "state": "working" | "waiting" | "idle" | "error",
   "statusLine": "repo (branch)",
   "tool": "Edit",
@@ -52,7 +53,7 @@ Schema:
 ```
 
 The plugin only renders an agent badge when the active pane's live command is
-still `claude` or `codex`, so stale files do not keep a mode visible after the
+still `claude`, `codex`, or `agent` / `cursor-agent`, so stale files do not keep a mode visible after the
 agent exits. Fresh hook state is used for precise working/waiting/error state;
 otherwise a live agent process falls back to idle.
 

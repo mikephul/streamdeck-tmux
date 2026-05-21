@@ -206,7 +206,7 @@ export class SessionAction extends SingletonAction<SessionSettings> {
 
 		const exists = state?.sessions.includes(target) ?? false;
 		if (!exists) {
-			const r = await tmux.dispatch(["new-session", "-d", "-s", target]);
+			const r = await tmux.dispatch(["new-session", "-d", "-s", target, "-c", process.env.HOME || "/"]);
 			if (r.code !== 0) {
 				streamDeck.logger.warn(`new-session failed: ${r.stderr.trim()}`);
 				this.flashError(act, "failed");
