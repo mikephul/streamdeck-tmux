@@ -4,3 +4,6 @@ com.mikephul.tmux.sdPlugin/logs
 *.log
 .DS_Store
 .superpowers/
+codedb.snapshot
+docs/superpowers/
+/logs/
