@@ -16,6 +16,10 @@ import type { EditorSettings, GlobalSettings, Window } from "../types.js";
 
 const ERROR_FLASH_MS = 1000;
 
+// Tmux Open in Zed — opens the active tmux pane's working directory in the Zed editor.
+//   Short press only (no long-press behavior).
+//   On release: queries `tmux display-message -p '#{pane_current_path}'`, then `spawnZed(cwd)`.
+//   Falls back to $HOME if no path is reported. Flashes an error if tmux or Zed is missing.
 @action({ UUID: "com.tmux-plugin.streamdeck.editor" })
 export class EditorAction extends SingletonAction<EditorSettings> {
 	private pressed = new Set<string>();
@@ -46,12 +50,14 @@ export class EditorAction extends SingletonAction<EditorSettings> {
 		this.attach(ev.action);
 	}
 
+	// Press start: visual feedback only — re-render with pressed state. No timers.
 	override onKeyDown(ev: KeyDownEvent<EditorSettings>): void {
 		const id = ev.action.id;
 		this.pressed.add(id);
 		void this.renderNow(ev.action);
 	}
 
+	// Release: launch Zed at the active pane's cwd. busy flag prevents re-entry while spawning.
 	override async onKeyUp(ev: KeyUpEvent<EditorSettings>): Promise<void> {
 		const id = ev.action.id;
 		this.pressed.delete(id);

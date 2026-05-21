@@ -26,6 +26,15 @@ type ResolvedSettings = {
 	newName: string;
 };
 
+// Tmux Session Command — runs a session-level command on a target session.
+// Commands: switch, create, kill, rename, detach, kill-server, attach (toggle).
+//   Short press: fire the command, unless command.longPress is true.
+//   command.longPress === true (e.g. kill-server):
+//     hold ≥ HOLD_PREVIEW_MS (150ms) → show hold-preview image
+//     hold ≥ LONG_PRESS_MS   (500ms) → auto-fire on release
+//     short release before 500ms     → no-op (safety, prevents accidental destructive ops)
+//   "attach" toggles between attaching Ghostty to the session and detaching all clients;
+//   debounced by ATTACH_DEBOUNCE_MS (1000ms) to avoid rapid-fire double-presses.
 @action({ UUID: "com.tmux-plugin.streamdeck.session" })
 export class SessionAction extends SingletonAction<SessionSettings> {
 	private settingsByAction = new Map<string, ResolvedSettings>();
@@ -71,6 +80,8 @@ export class SessionAction extends SingletonAction<SessionSettings> {
 		this.attach(ev.action, ev.payload.settings);
 	}
 
+	// Press start: re-render with pressed state. For long-press-required commands only:
+	// arm preview + auto-fire timers.
 	override onKeyDown(ev: KeyDownEvent<SessionSettings>): void {
 		const id = ev.action.id;
 		const s = this.settingsByAction.get(id);
@@ -94,6 +105,8 @@ export class SessionAction extends SingletonAction<SessionSettings> {
 		}
 	}
 
+	// Release: clear timers. If command requires longPress, do nothing here (auto-fire already
+	// ran on hold). Otherwise fire the command now.
 	override async onKeyUp(ev: KeyUpEvent<SessionSettings>): Promise<void> {
 		const id = ev.action.id;
 		const s = this.settingsByAction.get(id);

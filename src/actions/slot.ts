@@ -21,6 +21,10 @@ const KILL_FLASH_MS = 100;
 const ERROR_FLASH_MS = 1000;
 const MARQUEE_FRAME_MS = 250;
 
+// Tmux Window Slot — maps a Stream Deck key to tmux window index N.
+//   Short press (< LONG_PRESS_MS): switch to window N, or create it if missing.
+//   Hold ≥ HOLD_PREVIEW_MS (200ms): show kill-preview image (visual warning).
+//   Hold ≥ LONG_PRESS_MS (500ms): kill window N on release.
 @action({ UUID: "com.tmux-plugin.streamdeck.slot" })
 export class SlotAction extends SingletonAction<SlotSettings> {
 	private actionById = new Map<string, KeyAction<SlotSettings>>();
@@ -64,6 +68,7 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 		this.attach(ev.action, ev.payload.settings?.slot);
 	}
 
+	// Press start: record time and arm a HOLD_PREVIEW_MS timer that swaps in the kill-preview image.
 	override onKeyDown(ev: KeyDownEvent<SlotSettings>): void {
 		const id = ev.action.id;
 		this.keyDownAt.set(id, Date.now());
@@ -83,6 +88,8 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 		this.holdTimer.set(id, timer);
 	}
 
+	// Release: if held ≥ LONG_PRESS_MS → kill window; else → switch to (or create) window N
+	// and attach the Ghostty terminal if no client is currently attached to this tmux session.
 	override async onKeyUp(ev: KeyUpEvent<SlotSettings>): Promise<void> {
 		const id = ev.action.id;
 		const pendingTimer = this.holdTimer.get(id);

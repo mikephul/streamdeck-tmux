@@ -18,6 +18,13 @@ const KILL_HOLD_PREVIEW_MS = 150;
 const KILL_LONG_PRESS_MS = 500;
 const KILL_FLASH_MS = 200;
 
+// Tmux Pane Command — runs a configured pane command on the active session.
+// Commands: split-h, split-v, navigate (up/down/left/right), zoom, kill, swap, resize, etc.
+//   Most commands: fire on short press (keyUp).
+//   "kill" is special — hold-to-fire:
+//     hold ≥ KILL_HOLD_PREVIEW_MS (150ms) → show kill-preview image
+//     hold ≥ KILL_LONG_PRESS_MS    (500ms) → auto-fire kill (don't wait for release)
+//     short release before 500ms  → no-op (safety)
 @action({ UUID: "com.tmux-plugin.streamdeck.pane" })
 export class PaneAction extends SingletonAction<PaneSettings> {
 	private commandByAction = new Map<string, PaneCommandId>();
@@ -60,6 +67,7 @@ export class PaneAction extends SingletonAction<PaneSettings> {
 		this.attach(ev.action, ev.payload.settings?.command);
 	}
 
+	// Press start: re-render with pressed state. For "kill" only: arm preview + auto-fire timers.
 	override onKeyDown(ev: KeyDownEvent<PaneSettings>): void {
 		const id = ev.action.id;
 		const cmdId = this.commandByAction.get(id) ?? DEFAULT_PANE_COMMAND;
@@ -81,6 +89,8 @@ export class PaneAction extends SingletonAction<PaneSettings> {
 		}
 	}
 
+	// Release: clear hold timers; for "kill" the auto-fire already ran (or was cancelled);
+	// for everything else fire the command now.
 	override async onKeyUp(ev: KeyUpEvent<PaneSettings>): Promise<void> {
 		const id = ev.action.id;
 		const cmdId = this.commandByAction.get(id) ?? DEFAULT_PANE_COMMAND;
