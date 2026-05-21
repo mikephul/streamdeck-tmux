@@ -4,7 +4,6 @@
 set -euo pipefail
 
 STATE_DIR="${STREAMDECK_TMUX_STATE_DIR:-${HOME}/.streamdeck-tmux/agents/state}"
-mkdir -p "$STATE_DIR"
 
 input="$(cat)"
 
@@ -29,6 +28,10 @@ printf '%s' "$terminal_line"
 if [ -z "${TMUX:-}" ]; then
   exit 0
 fi
+
+umask 077
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 
 status_line_clean="$default_line"
 

@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import { SLOT_COLORS } from "../colors.js";
 import { loadAgentStatus } from "./agents.js";
 import { resolveGitBranch } from "./git.js";
+import { redactArgs, redactLog } from "../security.js";
 import type { Pane, PaneLayout, SessionState, Window } from "../types.js";
 
 type RenderFn = (windows: Window[]) => void | Promise<void>;
@@ -52,7 +53,7 @@ class Tmux {
 	subscribe(actionId: string, render: RenderFn): void {
 		this.subscribers.set(actionId, render);
 		void Promise.resolve(render(this.cache)).catch((err) =>
-			streamDeck.logger.warn(`render error: ${err}`),
+			streamDeck.logger.warn(`render error: ${redactLog(err)}`),
 		);
 		this.ensureRunning();
 		if (this.cache.length === 0) void this.tick();
@@ -66,7 +67,7 @@ class Tmux {
 	subscribePanes(actionId: string, render: PaneRenderFn): void {
 		this.paneSubscribers.set(actionId, render);
 		void Promise.resolve(render(this.paneCache)).catch((err) =>
-			streamDeck.logger.warn(`pane render error: ${err}`),
+			streamDeck.logger.warn(`pane render error: ${redactLog(err)}`),
 		);
 		this.ensureRunning();
 		void this.tick();
@@ -84,7 +85,7 @@ class Tmux {
 	subscribeSessions(actionId: string, render: SessionRenderFn): void {
 		this.sessionSubscribers.set(actionId, render);
 		void Promise.resolve(render(this.sessionCache)).catch((err) =>
-			streamDeck.logger.warn(`session render error: ${err}`),
+			streamDeck.logger.warn(`session render error: ${redactLog(err)}`),
 		);
 		this.ensureRunning();
 		void this.tick();
@@ -328,7 +329,7 @@ class Tmux {
 				try {
 					await render(this.cache);
 				} catch (err) {
-					streamDeck.logger.warn(`render error: ${err}`);
+						streamDeck.logger.warn(`render error: ${redactLog(err)}`);
 				}
 			}
 			if (this.paneSubscribers.size > 0) {
@@ -337,7 +338,7 @@ class Tmux {
 					try {
 						await render(this.paneCache);
 					} catch (err) {
-						streamDeck.logger.warn(`pane render error: ${err}`);
+						streamDeck.logger.warn(`pane render error: ${redactLog(err)}`);
 					}
 				}
 			}
@@ -347,7 +348,7 @@ class Tmux {
 					try {
 						await render(this.sessionCache);
 					} catch (err) {
-						streamDeck.logger.warn(`session render error: ${err}`);
+						streamDeck.logger.warn(`session render error: ${redactLog(err)}`);
 					}
 				}
 			}
@@ -396,9 +397,9 @@ class Tmux {
 							: 1;
 					if ((err as NodeJS.ErrnoException).code === "ENOENT") {
 						this.tmuxMissing = true;
-						streamDeck.logger.warn(`tmux not found on PATH (args=${args.join(" ")})`);
+						streamDeck.logger.warn(`tmux not found on PATH (args=${redactArgs(args)})`);
 					} else if (stderr && !stderr.includes("no server running") && !stderr.includes("can't find session")) {
-						streamDeck.logger.debug(`tmux ${args.join(" ")} stderr: ${stderr.trim()}`);
+						streamDeck.logger.debug(`tmux ${redactArgs(args)} stderr: ${redactLog(stderr.trim())}`);
 					}
 					resolve({ stdout: String(stdout ?? ""), stderr: String(stderr ?? ""), code });
 					return;

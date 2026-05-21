@@ -1,5 +1,6 @@
 import streamDeck from "@elgato/streamdeck";
 import { spawn } from "node:child_process";
+import { redactLog } from "../security.js";
 
 export type SpawnResult = { ok: true } | { ok: false; reason: "not-found" | "spawn-failed"; error: unknown };
 
@@ -14,7 +15,7 @@ export function spawnZed(cwd: string): SpawnResult {
 			if (code === "ENOENT") {
 				streamDeck.logger.warn("zed not found on PATH");
 			} else {
-				streamDeck.logger.warn(`zed spawn error: ${err}`);
+				streamDeck.logger.warn(`zed spawn error: ${redactLog(err)}`);
 			}
 		});
 		child.unref();

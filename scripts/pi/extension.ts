@@ -8,7 +8,7 @@
 // in scripts/pi/install.sh does this for you).
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -29,7 +29,12 @@ export default function (pi: ExtensionAPI) {
 	const key = resolvePaneKey();
 	if (!key) return; // not running inside tmux — nothing to do
 
-	mkdirSync(STATE_DIR, { recursive: true });
+	mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
+	try {
+		chmodSync(STATE_DIR, 0o700);
+	} catch {
+		// best-effort; ignore filesystem errors
+	}
 	const stateFile = path.join(
 		STATE_DIR,
 		`${sanitize(key.session)}_${key.window}_${sanitize(key.paneId)}.json`,
@@ -49,7 +54,7 @@ export default function (pi: ExtensionAPI) {
 		};
 		try {
 			const tmp = `${stateFile}.tmp.${process.pid}`;
-			writeFileSync(tmp, `${JSON.stringify(payload)}\n`);
+			writeFileSync(tmp, `${JSON.stringify(payload)}\n`, { mode: 0o600 });
 			renameSync(tmp, stateFile);
 		} catch {
 			// best-effort; ignore filesystem errors

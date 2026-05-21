@@ -2,12 +2,14 @@
 # Claude Code hook script. Usage: hook.sh <event>
 # event ∈ working | waiting | blocked | idle | error | release | end
 set -euo pipefail
+umask 077
 
 event="${1:-idle}"
 
 STATE_DIR="${STREAMDECK_TMUX_STATE_DIR:-${HOME}/.streamdeck-tmux/agents/state}"
 LEGACY_STATE_DIR="${HOME}/.claude/streamdeck/state"
 mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 
 if [ -z "${TMUX:-}" ]; then
   exit 0

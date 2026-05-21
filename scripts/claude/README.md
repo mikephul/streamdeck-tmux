@@ -65,3 +65,8 @@ idle after showing working, waiting, or error.
 - State is scoped to the active pane in each tmux window.
 - If a tmux window is renumbered while an agent is running, the state file moves
   to the new index on the next hook event.
+- The shared state directory is created owner-only and stores compact status
+  metadata only, not the full hook payload.
+- Optional status line chain files under `~/.claude/streamdeck/chain` and
+  `~/.cursor/streamdeck/chain` are executable command hooks; keep them writable
+  only by your user.

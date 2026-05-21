@@ -92,6 +92,8 @@ state file on process exit / SIGINT / SIGTERM.
 - State is scoped to the active pane in each tmux window.
 - If a tmux window is renumbered while `pi` is running, the state file moves
   to the new index on the next event.
+- The shared state directory is created owner-only and stores compact status
+  metadata only, not the full tool-call payload.
 - The extension uses `node:child_process` to call `tmux display-message` once
   at startup to learn its pane identity. If tmux is unavailable, the extension
   no-ops cleanly.

@@ -9,6 +9,7 @@ DEST="$EXT_DIR/streamdeck-tmux.ts"
 STATE_DIR="${STREAMDECK_TMUX_STATE_DIR:-${HOME}/.streamdeck-tmux/agents/state}"
 
 mkdir -p "$EXT_DIR" "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 install -m 0644 "$SRC_DIR/extension.ts" "$DEST"
 
 echo "Installed:"

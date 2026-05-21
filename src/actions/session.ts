@@ -12,6 +12,7 @@ import { execFile } from "node:child_process";
 import { tmux } from "../services/tmux.js";
 import { renderSessionButton, renderSessionMessage } from "../render/session-svg.js";
 import { SESSION_COMMANDS, DEFAULT_SESSION_COMMAND } from "../session-commands.js";
+import { redactLog } from "../security.js";
 import type { GlobalSettings, SessionCommandId, SessionSettings, SessionState } from "../types.js";
 
 const ERROR_FLASH_MS = 1000;
@@ -184,14 +185,14 @@ export class SessionAction extends SingletonAction<SessionSettings> {
 		try {
 			const r = await tmux.dispatch(args);
 			if (r.code !== 0) {
-				streamDeck.logger.warn(`session ${cmd.id} failed: ${r.stderr.trim()}`);
+				streamDeck.logger.warn(`session ${cmd.id} failed: ${redactLog(r.stderr.trim())}`);
 				const msg = /can't find session|no server running/i.test(r.stderr)
 					? "no\nsession"
 					: "failed";
 				this.flashError(act, msg);
 			}
 		} catch (err) {
-			streamDeck.logger.warn(`session action failed: ${err}`);
+			streamDeck.logger.warn(`session action failed: ${redactLog(err)}`);
 			if (act.isKey()) await act.showAlert();
 		}
 	}
@@ -211,7 +212,7 @@ export class SessionAction extends SingletonAction<SessionSettings> {
 		if (count >= 1) {
 			const r = await tmux.dispatch(["detach-client", "-s", target]);
 			if (r.code !== 0) {
-				streamDeck.logger.warn(`detach failed: ${r.stderr.trim()}`);
+				streamDeck.logger.warn(`detach failed: ${redactLog(r.stderr.trim())}`);
 				this.flashError(act, "failed");
 			}
 			return;
@@ -221,7 +222,7 @@ export class SessionAction extends SingletonAction<SessionSettings> {
 		if (!exists) {
 			const r = await tmux.dispatch(["new-session", "-d", "-s", target, "-c", process.env.HOME || "/"]);
 			if (r.code !== 0) {
-				streamDeck.logger.warn(`new-session failed: ${r.stderr.trim()}`);
+				streamDeck.logger.warn(`new-session failed: ${redactLog(r.stderr.trim())}`);
 				this.flashError(act, "failed");
 				return;
 			}
@@ -234,7 +235,7 @@ export class SessionAction extends SingletonAction<SessionSettings> {
 				{ timeout: 5000 },
 				(err, _stdout, stderr) => {
 					if (err) {
-						streamDeck.logger.warn(`attach failed: ${stderr || err}`);
+						streamDeck.logger.warn(`attach failed: ${redactLog(stderr || err)}`);
 						this.flashError(act, "ghostty\nfailed");
 					}
 					resolve();
@@ -318,7 +319,7 @@ export class SessionAction extends SingletonAction<SessionSettings> {
 			tmux.setSession(session);
 			tmux.setPollMs(g.pollMs ?? 2000);
 		} catch (err) {
-			streamDeck.logger.warn(`global settings load failed: ${err}`);
+			streamDeck.logger.warn(`global settings load failed: ${redactLog(err)}`);
 		}
 	}
 }
@@ -329,4 +330,3 @@ function sanitize(s: SessionSettings | undefined): ResolvedSettings {
 	const newName = (s?.newName ?? "").trim();
 	return { command: cmd, target, newName };
 }
-

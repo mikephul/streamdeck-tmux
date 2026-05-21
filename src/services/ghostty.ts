@@ -1,5 +1,6 @@
 import streamDeck from "@elgato/streamdeck";
 import { execFile, spawn } from "node:child_process";
+import { redactArgs, redactLog } from "../security.js";
 
 export async function activate(): Promise<void> {
 	await runOk("osascript", ["-e", 'tell application "Ghostty" to activate']);
@@ -30,7 +31,7 @@ function trySpawnDetached(bin: string, args: string[]): Promise<boolean> {
 				cwd: process.env.HOME || "/",
 			});
 			child.once("error", (err) => {
-				streamDeck.logger.warn(`spawn ${bin} failed: ${err}`);
+				streamDeck.logger.warn(`spawn ${bin} failed: ${redactLog(err)}`);
 				resolve(false);
 			});
 			child.once("spawn", () => {
@@ -38,7 +39,7 @@ function trySpawnDetached(bin: string, args: string[]): Promise<boolean> {
 				resolve(true);
 			});
 		} catch (err) {
-			streamDeck.logger.warn(`spawn ${bin} threw: ${err}`);
+			streamDeck.logger.warn(`spawn ${bin} threw: ${redactLog(err)}`);
 			resolve(false);
 		}
 	});
@@ -47,9 +48,8 @@ function trySpawnDetached(bin: string, args: string[]): Promise<boolean> {
 function runOk(bin: string, args: string[]): Promise<void> {
 	return new Promise((resolve) => {
 		execFile(bin, args, { timeout: 5000 }, (err) => {
-			if (err) streamDeck.logger.warn(`${bin} ${args.join(" ")} failed: ${err}`);
+			if (err) streamDeck.logger.warn(`${bin} ${redactArgs(args)} failed: ${redactLog(err)}`);
 			resolve();
 		});
 	});
 }
-

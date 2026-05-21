@@ -90,7 +90,13 @@ bash scripts/pi/install.sh
 
 Claude / Codex / Cursor use shell hooks. `pi` uses a TypeScript extension installed to `~/.pi/agent/extensions/streamdeck-tmux.ts`; restart `pi` (or `/reload`) after install. The pi extension also adds a confirmation gate for dangerous bash commands (`rm -rf`, `sudo`, …) which surfaces as the `waiting` state — see [`scripts/pi/README.md`](scripts/pi/README.md#waiting-state).
 
-State files: `~/.streamdeck-tmux/agents/state/<session>_<window>_<pane_id>.json`. Full schema and caveats in [`scripts/claude/README.md`](scripts/claude/README.md), [`scripts/cursor/README.md`](scripts/cursor/README.md), and [`scripts/pi/README.md`](scripts/pi/README.md).
+State files: `~/.streamdeck-tmux/agents/state/<session>_<window>_<pane_id>.json`. Installers and hooks keep this directory owner-only and write only compact status metadata, not full prompts or hook payloads. Full schema and caveats in [`scripts/claude/README.md`](scripts/claude/README.md), [`scripts/cursor/README.md`](scripts/cursor/README.md), and [`scripts/pi/README.md`](scripts/pi/README.md).
+
+Security notes:
+
+- Plugin subprocess calls use argv-based `execFile` / `spawn`, not shell interpolation.
+- Stream Deck logs redact common token-shaped values before logging tmux stderr or thrown errors.
+- Optional status line chain files under `~/.claude/streamdeck/chain` and `~/.cursor/streamdeck/chain` are executable command hooks; keep them writable only by your user.
 
 ## Layout
 

@@ -79,8 +79,11 @@ working, waiting, or error.
 - State is scoped to the active pane in each tmux window.
 - If a tmux window is renumbered while an agent is running, the state file moves to the new
   index on the next hook event.
+- The shared state directory is created owner-only and stores compact status metadata only,
+  not the full hook payload.
 
 ## Optional status line chain
 
 To chain another status line script for the CLI terminal display while keeping the Stream Deck
 label clean, create `~/.cursor/streamdeck/chain` with one line: the command to run (receives JSON on stdin).
+This file is an executable command hook; keep it writable only by your user.

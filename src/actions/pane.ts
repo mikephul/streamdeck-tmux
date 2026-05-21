@@ -11,6 +11,7 @@ import streamDeck, {
 import { tmux } from "../services/tmux.js";
 import { renderPaneButton, renderMessage } from "../render/pane-svg.js";
 import { PANE_COMMANDS, DEFAULT_PANE_COMMAND } from "../pane-commands.js";
+import { redactLog } from "../security.js";
 import type { GlobalSettings, PaneCommandId, PaneLayout, PaneSettings } from "../types.js";
 
 const ERROR_FLASH_MS = 1000;
@@ -138,11 +139,11 @@ export class PaneAction extends SingletonAction<PaneSettings> {
 		try {
 			const r = await tmux.dispatch([...def.args, "-t", session]);
 			if (r.code !== 0) {
-				streamDeck.logger.warn(`pane ${cmdId} failed: ${r.stderr.trim()}`);
+				streamDeck.logger.warn(`pane ${cmdId} failed: ${redactLog(r.stderr.trim())}`);
 				this.flashError(act, "no\nsession");
 			}
 		} catch (err) {
-			streamDeck.logger.warn(`pane action failed: ${err}`);
+			streamDeck.logger.warn(`pane action failed: ${redactLog(err)}`);
 			if (act.isKey()) await act.showAlert();
 		}
 	}
@@ -218,7 +219,7 @@ export class PaneAction extends SingletonAction<PaneSettings> {
 			tmux.setSession(session);
 			tmux.setPollMs(g.pollMs ?? 2000);
 		} catch (err) {
-			streamDeck.logger.warn(`global settings load failed: ${err}`);
+			streamDeck.logger.warn(`global settings load failed: ${redactLog(err)}`);
 		}
 	}
 }

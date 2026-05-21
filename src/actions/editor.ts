@@ -12,6 +12,7 @@ import { execFile } from "node:child_process";
 import { tmux } from "../services/tmux.js";
 import { spawnZed } from "../services/editor.js";
 import { renderEditorButton, renderEditorMessage } from "../render/editor-svg.js";
+import { redactLog } from "../security.js";
 import type { EditorSettings, GlobalSettings, Window } from "../types.js";
 
 const ERROR_FLASH_MS = 1000;
@@ -158,7 +159,7 @@ export class EditorAction extends SingletonAction<EditorSettings> {
 			tmux.setSession(session);
 			tmux.setPollMs(g.pollMs ?? 2000);
 		} catch (err) {
-			streamDeck.logger.warn(`global settings load failed: ${err}`);
+			streamDeck.logger.warn(`global settings load failed: ${redactLog(err)}`);
 		}
 	}
 }

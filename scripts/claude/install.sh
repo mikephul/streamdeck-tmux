@@ -7,6 +7,7 @@ DEST_DIR="${HOME}/.claude/streamdeck"
 STATE_DIR="${STREAMDECK_TMUX_STATE_DIR:-${HOME}/.streamdeck-tmux/agents/state}"
 
 mkdir -p "$DEST_DIR" "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 install -m 0755 "$SRC_DIR/statusline.sh" "$DEST_DIR/statusline.sh"
 install -m 0755 "$SRC_DIR/hook.sh" "$DEST_DIR/hook.sh"
 

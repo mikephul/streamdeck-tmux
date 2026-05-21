@@ -13,6 +13,7 @@ import { tmux } from "../services/tmux.js";
 import { activate, openAttached } from "../services/ghostty.js";
 import { renderEmpty, renderFilled, renderKilled, renderMessage } from "../render/slot-svg.js";
 import { slotColor } from "../colors.js";
+import { redactLog } from "../security.js";
 import type { GlobalSettings, SlotSettings, Window } from "../types.js";
 
 const HOLD_PREVIEW_MS = 200;
@@ -153,7 +154,7 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 				if (!ok) this.flashMessage(ev.action, "Ghostty\nnot found");
 			}
 		} catch (err) {
-			streamDeck.logger.warn(`keyUp action failed: ${err}`);
+			streamDeck.logger.warn(`keyUp action failed: ${redactLog(err)}`);
 			if (ev.action.isKey()) await ev.action.showAlert();
 		} finally {
 			this.keyBusy.delete(id);
@@ -227,7 +228,7 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 				await this.render(act, slot, windows);
 			}
 		} catch (err) {
-			streamDeck.logger.warn(`animation render error: ${err}`);
+			streamDeck.logger.warn(`animation render error: ${redactLog(err)}`);
 		} finally {
 			this.animationInFlight = false;
 		}
@@ -244,7 +245,7 @@ export class SlotAction extends SingletonAction<SlotSettings> {
 			tmux.setSession(session);
 			tmux.setPollMs(g.pollMs ?? 2000);
 		} catch (err) {
-			streamDeck.logger.warn(`global settings load failed: ${err}`);
+			streamDeck.logger.warn(`global settings load failed: ${redactLog(err)}`);
 		}
 	}
 }

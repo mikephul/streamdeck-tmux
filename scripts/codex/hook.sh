@@ -2,11 +2,13 @@
 # Codex hook script. Usage: hook.sh <event>
 # event ∈ working | waiting | blocked | idle | error | release
 set -euo pipefail
+umask 077
 
 event="${1:-idle}"
 
 STATE_DIR="${STREAMDECK_TMUX_STATE_DIR:-${HOME}/.streamdeck-tmux/agents/state}"
 mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 
 # Drain hook stdin so Codex does not block if it sends an event payload.
 input=""

@@ -14,6 +14,7 @@ if [ ! -d "$CODEX_DIR" ]; then
 fi
 
 mkdir -p "$DEST_DIR" "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 install -m 0755 "$SRC_DIR/hook.sh" "$DEST_DIR/hook.sh"
 
 updated_configs=0
