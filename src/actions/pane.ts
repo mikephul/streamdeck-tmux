@@ -18,7 +18,7 @@ const KILL_HOLD_PREVIEW_MS = 150;
 const KILL_LONG_PRESS_MS = 500;
 const KILL_FLASH_MS = 200;
 
-@action({ UUID: "com.mikephul.tmux.pane" })
+@action({ UUID: "com.tmux-plugin.streamdeck.pane" })
 export class PaneAction extends SingletonAction<PaneSettings> {
 	private commandByAction = new Map<string, PaneCommandId>();
 	private actionById = new Map<string, KeyAction<PaneSettings>>();

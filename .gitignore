@@ -1,6 +1,6 @@
 node_modules
-com.mikephul.tmux.sdPlugin/bin
-com.mikephul.tmux.sdPlugin/logs
+com.tmux-plugin.streamdeck.sdPlugin/bin
+com.tmux-plugin.streamdeck.sdPlugin/logs
 *.log
 .DS_Store
 .superpowers/

@@ -5,7 +5,7 @@
     "module": "Node16",
     "moduleResolution": "Node16",
     "useDefineForClassFields": false,
-    "outDir": "com.mikephul.tmux.sdPlugin/bin",
+    "outDir": "com.tmux-plugin.streamdeck.sdPlugin/bin",
     "rootDir": "src",
     "sourceMap": true,
     "strict": true,

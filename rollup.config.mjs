@@ -6,7 +6,7 @@ import path from "node:path";
 import url from "node:url";
 
 const isWatching = !!process.env.ROLLUP_WATCH;
-const sdPlugin = "com.mikephul.tmux.sdPlugin";
+const sdPlugin = "com.tmux-plugin.streamdeck.sdPlugin";
 
 /** @type {import('rollup').RollupOptions} */
 const config = {

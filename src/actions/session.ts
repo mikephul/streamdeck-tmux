@@ -26,7 +26,7 @@ type ResolvedSettings = {
 	newName: string;
 };
 
-@action({ UUID: "com.mikephul.tmux.session" })
+@action({ UUID: "com.tmux-plugin.streamdeck.session" })
 export class SessionAction extends SingletonAction<SessionSettings> {
 	private settingsByAction = new Map<string, ResolvedSettings>();
 	private actionById = new Map<string, KeyAction<SessionSettings>>();

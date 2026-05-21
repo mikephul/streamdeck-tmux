@@ -21,7 +21,7 @@ const KILL_FLASH_MS = 100;
 const ERROR_FLASH_MS = 1000;
 const MARQUEE_FRAME_MS = 250;
 
-@action({ UUID: "com.mikephul.tmux.slot" })
+@action({ UUID: "com.tmux-plugin.streamdeck.slot" })
 export class SlotAction extends SingletonAction<SlotSettings> {
 	private actionById = new Map<string, KeyAction<SlotSettings>>();
 	private keyDownAt = new Map<string, number>();

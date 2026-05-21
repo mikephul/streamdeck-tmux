@@ -16,7 +16,7 @@ import type { EditorSettings, GlobalSettings, Window } from "../types.js";
 
 const ERROR_FLASH_MS = 1000;
 
-@action({ UUID: "com.mikephul.tmux.editor" })
+@action({ UUID: "com.tmux-plugin.streamdeck.editor" })
 export class EditorAction extends SingletonAction<EditorSettings> {
 	private pressed = new Set<string>();
 	private busy = new Set<string>();

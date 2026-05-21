@@ -19,11 +19,11 @@
 		"Version": "20",
 		"Debug": "enabled"
 	},
-	"UUID": "com.mikephul.tmux",
+	"UUID": "com.tmux-plugin.streamdeck",
 	"Actions": [
 		{
 			"Name": "Tmux Window Slot",
-			"UUID": "com.mikephul.tmux.slot",
+			"UUID": "com.tmux-plugin.streamdeck.slot",
 			"Icon": "imgs/actions/slot/icon",
 			"Tooltip": "Maps to the Nth tmux window. Tap to switch (or create if empty). Long-press to kill.",
 			"PropertyInspectorPath": "ui/slot.html",
@@ -39,7 +39,7 @@
 		},
 		{
 			"Name": "Tmux Pane Command",
-			"UUID": "com.mikephul.tmux.pane",
+			"UUID": "com.tmux-plugin.streamdeck.pane",
 			"Icon": "imgs/actions/pane/icon",
 			"Tooltip": "Run a tmux pane command (split, navigate, zoom, kill, swap, resize) on the active session.",
 			"PropertyInspectorPath": "ui/pane.html",
@@ -55,7 +55,7 @@
 		},
 		{
 			"Name": "Tmux Session Command",
-			"UUID": "com.mikephul.tmux.session",
+			"UUID": "com.tmux-plugin.streamdeck.session",
 			"Icon": "imgs/actions/session/icon",
 			"Tooltip": "Switch / create / kill / rename / detach / kill-server on a tmux session. Long-press required for kill-server.",
 			"PropertyInspectorPath": "ui/session.html",
@@ -71,7 +71,7 @@
 		},
 		{
 			"Name": "Tmux Open in Zed",
-			"UUID": "com.mikephul.tmux.editor",
+			"UUID": "com.tmux-plugin.streamdeck.editor",
 			"Icon": "imgs/actions/editor/icon",
 			"Tooltip": "Open the active pane's working directory in Zed.",
 			"Controllers": ["Keypad"],
