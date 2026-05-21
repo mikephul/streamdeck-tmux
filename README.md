@@ -49,7 +49,7 @@ bash scripts/cursor/install.sh
 bash scripts/pi/install.sh
 ```
 
-Claude / Codex / Cursor use shell hooks. `pi` uses a TypeScript extension installed to `~/.pi/agent/extensions/streamdeck-tmux.ts`; restart `pi` (or `/reload`) after install.
+Claude / Codex / Cursor use shell hooks. `pi` uses a TypeScript extension installed to `~/.pi/agent/extensions/streamdeck-tmux.ts`; restart `pi` (or `/reload`) after install. The pi extension also adds a confirmation gate for dangerous bash commands (`rm -rf`, `sudo`, …) which surfaces as the `waiting` state — see [`scripts/pi/README.md`](scripts/pi/README.md#waiting-state).
 
 State files: `~/.streamdeck-tmux/agents/state/<session>_<window>_<pane_id>.json`. Full schema and caveats in [`scripts/claude/README.md`](scripts/claude/README.md), [`scripts/cursor/README.md`](scripts/cursor/README.md), and [`scripts/pi/README.md`](scripts/pi/README.md).
 

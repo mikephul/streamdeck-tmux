@@ -63,8 +63,26 @@ idle after showing working / waiting / error.
 | `before_agent_start` | working |
 | `agent_start` | working |
 | `tool_call` | working (records `toolName`) |
+| `tool_call` (dangerous bash) | waiting while `ctx.ui.confirm()` is open, then working |
 | `agent_end` | idle |
 | `session_shutdown` | release (removes state file) |
+
+### Waiting state
+
+Pi has no built-in permission/approval flow, so `waiting` is surfaced via a
+confirmation gate inside the extension. When pi's bash tool is about to run a
+command that matches any of:
+
+- `rm -rf` (or other `rm -*r*f*` variants)
+- a `sudo` invocation
+- the literal token `STREAMDECK_WAITING_DEMO` (handy for demos / tests)
+
+the extension writes `waiting` to the state file and opens a `ctx.ui.confirm`
+dialog. The Stream Deck slot shows the purple `?` glyph until you answer.
+If you decline, the tool call is blocked with `{ block: true }`.
+
+Edit the `isDangerous()` helper in `extension.ts` to widen or narrow the gate
+to fit your workflow.
 
 The extension also writes an initial `idle` state on load, and removes the
 state file on process exit / SIGINT / SIGTERM.

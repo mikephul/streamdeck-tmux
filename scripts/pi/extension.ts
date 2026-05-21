@@ -79,8 +79,29 @@ export default function (pi: ExtensionAPI) {
 		write("working");
 	});
 
-	pi.on("tool_call", (event: { toolName?: string }) => {
+	pi.on("tool_call", async (event: { toolName?: string; input?: { command?: string } }, ctx: any) => {
 		write("working", event?.toolName);
+
+		// Demo permission gate: confirm dangerous bash commands. While the
+		// confirm dialog is open, the pane is genuinely waiting on the user,
+		// so we surface `waiting` to the Stream Deck.
+		if (
+			event?.toolName === "bash" &&
+			typeof event?.input?.command === "string" &&
+			isDangerous(event.input.command)
+		) {
+			write("waiting", event.toolName);
+			try {
+				const ok = await ctx?.ui?.confirm?.(
+					"Dangerous command",
+					`Allow: ${event.input.command}`,
+				);
+				write("working", event.toolName);
+				if (ok === false) return { block: true, reason: "Blocked by user" };
+			} catch {
+				write("working", event.toolName);
+			}
+		}
 	});
 
 	pi.on("agent_end", () => {
@@ -100,6 +121,13 @@ export default function (pi: ExtensionAPI) {
 		release();
 		process.exit(143);
 	});
+}
+
+function isDangerous(cmd: string): boolean {
+	const c = cmd.trim();
+	return /\brm\s+-[a-z]*r[a-z]*f?\b/i.test(c) ||
+		/\bsudo\b/.test(c) ||
+		/STREAMDECK_WAITING_DEMO/.test(c);
 }
 
 function resolvePaneKey(): PaneKey | null {
