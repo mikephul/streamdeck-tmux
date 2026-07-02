@@ -10,7 +10,7 @@ macOS only. Stream Deck 6.5+. Node 20+.
 - **Pane commands** — split, navigate, zoom, swap, resize, kill. Targets the active session. Kill needs a 500 ms hold.
 - **Session commands** — switch, attach, new, kill, rename, detach, kill-server. `kill-server` requires long-press.
 - **Open in Zed** — open the active pane's working directory in Zed.
-- **Agent badges** — when `claude`, `codex`, Cursor CLI (`agent`), or `pi` runs in a pane, the slot button shows a colored badge for working / waiting / idle / done / error. Fed by hook scripts / extensions in `scripts/`.
+- **Agent badges** — when `claude`, `codex`, Cursor CLI (`agent`), `pi`, or Droid CLI (`droid`) runs in a pane, the slot button shows a colored badge for working / waiting / idle / done / error. Fed by hook scripts / extensions in `scripts/`.
 - **Ghostty integration** — if no tmux client is attached, the slot opens (or focuses) a Ghostty window attached to the session.
 
 ## Prerequisites
@@ -86,6 +86,7 @@ bash scripts/claude/install.sh
 bash scripts/codex/install.sh
 bash scripts/cursor/install.sh
 bash scripts/pi/install.sh
+bash scripts/droid/install.sh
 ```
 
 Claude / Codex / Cursor use shell hooks. `pi` uses a TypeScript extension installed to `~/.pi/agent/extensions/streamdeck-tmux.ts`; restart `pi` (or `/reload`) after install. The pi extension also adds a confirmation gate for dangerous bash commands (`rm -rf`, `sudo`, …) which surfaces as the `waiting` state — see [`scripts/pi/README.md`](scripts/pi/README.md#waiting-state).
@@ -116,6 +117,7 @@ com.tmux-plugin.streamdeck.sdPlugin/
   manifest.json, ui/*.html, imgs/, bin/ (built)
 scripts/{claude,codex,cursor}/  hook installers + status scripts
 scripts/pi/                     pi extension installer (TS extension)
+scripts/droid/                  Droid CLI hook installer
 ```
 
 ## Troubleshooting
